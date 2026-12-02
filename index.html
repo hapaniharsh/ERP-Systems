@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4f0">
+  <title>M Tanish — Textile inventory &amp; billing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="M Tanish home">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span data-company-name>M Tanish</span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link active" href="#overview">Home</a>
+      <a class="nav-link" href="#inventory">Inventory</a>
+      <a class="nav-link" href="#billing">Billing</a>
+      <a class="nav-link" href="#staff">Staff</a>
+    </nav>
+    <div class="topbar-right">
+      <button class="avatar" id="user-profile-button" type="button" aria-label="Go to profile settings" title="Profile settings">Y</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="welcome-row" id="overview">
+      <div>
+        <p class="eyebrow">TEXTILE WORKSPACE</p>
+        <h1>Good morning<span class="heading-dot">.</span></h1>
+        <p class="home-date" id="home-date"></p>
+        <p class="welcome-copy">A clear view of your fabrics, stock, and sales.</p>
+      </div>
+      <div class="welcome-actions">
+        <button class="button button-light" id="home-add-product-button" type="button"><span aria-hidden="true">＋</span> Add product</button>
+        <a class="button button-dark" href="#billing"><span aria-hidden="true">＋</span> Create an invoice</a>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Business summary">
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Products in catalogue</span><span class="stat-icon icon-lilac">▧</span></div>
+        <div class="stat-value" id="stat-products">0</div>
+        <div class="stat-foot"><span class="foot-dot lilac-dot"></span> Across all fabric types</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Total stock on hand</span><span class="stat-icon icon-green">◉</span></div>
+        <div class="stat-value"><span id="stat-stock">0</span><small> metres</small></div>
+        <div class="stat-foot"><span class="foot-dot green-dot"></span> Ready to fulfil</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Low stock items</span><span class="stat-icon icon-orange">↘</span></div>
+        <div class="stat-value" id="stat-low">0</div>
+        <div class="stat-foot"><span class="foot-dot orange-dot"></span> Under 25 metres</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Catalogue value</span><span class="stat-icon icon-blue">₹</span></div>
+        <div class="stat-value" id="stat-value">₹0</div>
+        <div class="stat-foot"><span class="foot-dot blue-dot"></span> Based on current stock</div>
+      </article>
+    </section>
+
+    <section class="content-card inventory-card" id="inventory">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">YOUR CATALOGUE</p>
+          <h2>Fabric inventory</h2>
+          <p class="section-subtitle">Keep product details and available quantities up to date.</p>
+        </div>
+        <div class="heading-actions">
+          <label class="button button-light upload-button" for="excel-file"><span aria-hidden="true">↑</span> Import Excel</label>
+          <input id="excel-file" type="file" accept=".xlsx,.xls,.csv" hidden>
+          <button class="button button-light" id="export-button" type="button"><span aria-hidden="true">↓</span> Export</button>
+          <button class="button button-accent" id="add-product-button" type="button"><span aria-hidden="true">＋</span> Add product</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Search fabrics, SKU..." aria-label="Search products"></label>
+        <span class="result-count" id="result-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>PRODUCT</th><th>SKU</th><th>TYPE</th><th>STOCK <span class="muted">(m)</span></th><th>PRICE / M</th><th class="actions-heading">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="product-rows"></tbody>
+        </table>
+        <div class="empty-state" id="empty-state" hidden>
+          <span class="empty-icon">▧</span>
+          <strong>No fabrics found</strong>
+          <span>Try a different search or add your first product.</span>
+        </div>
+      </div>
+      <div class="table-note"><span class="note-check">✓</span> Excel columns: Name, SKU, Quantity, Price; Category is optional. Changes save on this device.</div>
+    </section>
+
+    <section class="content-card billing-card" id="billing">
+      <div class="section-heading billing-heading">
+        <div>
+          <p class="eyebrow">SALES &amp; DOCUMENTS</p>
+          <h2>Create a bill</h2>
+          <p class="section-subtitle">Build a customer invoice from your current fabric catalogue.</p>
+        </div>
+        <span class="draft-pill"><span></span> New invoice</span>
+      </div>
+      <div class="billing-grid">
+        <div class="invoice-editor">
+          <div class="form-grid">
+            <label class="field"><span>Customer / business name</span><input id="customer-name" type="text" placeholder="e.g. Ananya Textiles"></label>
+            <label class="field"><span>Invoice number</span><input id="invoice-number" type="text"></label>
+            <label class="field"><span>Invoice date</span><input id="invoice-date" type="date"></label>
+          </div>
+          <div class="invoice-items-heading">
+            <span>ITEMS</span><button class="text-button" id="add-invoice-item" type="button">＋ Add a fabric</button>
+          </div>
+          <div id="invoice-items" class="invoice-items"></div>
+          <div class="invoice-total">
+            <span>Subtotal</span><strong id="invoice-subtotal">₹0.00</strong>
+          </div>
+          <div class="invoice-tax">
+            <label for="tax-rate">Tax <span>(%)</span></label>
+            <input id="tax-rate" type="number" min="0" max="100" step="0.1" value="0" aria-label="Tax rate percentage">
+            <strong id="invoice-tax">₹0.00</strong>
+          </div>
+          <div class="invoice-grand-total"><span>Total due</span><strong id="invoice-total">₹0.00</strong></div>
+          <label class="field notes-field"><span>Notes <span class="muted">(optional)</span></span><textarea id="invoice-notes" rows="2" placeholder="Payment terms, delivery details..."></textarea></label>
+          <div class="invoice-actions">
+            <button class="button button-light" id="clear-invoice" type="button">Clear draft</button>
+            <button class="button button-dark" id="print-invoice" type="button">Print / Save PDF <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+
+        <aside class="invoice-preview" aria-label="Invoice preview">
+          <div class="preview-topline"><span>LIVE PREVIEW</span><span class="preview-live"><i></i> UPDATING</span></div>
+          <div class="print-area" id="print-area">
+            <div class="preview-brand">
+              <span class="brand-mark small-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span id="preview-business-name">Your textile company</span>
+            </div>
+            <p class="preview-company-contact" id="preview-company-contact"></p>
+            <div class="preview-invoice-title">
+              <div><p class="eyebrow">INVOICE</p><h3 id="preview-invoice-number">INV-0001</h3></div>
+              <span class="invoice-tag">ORIGINAL</span>
+            </div>
+            <div class="preview-details">
+              <div><span class="preview-label">BILL TO</span><strong id="preview-customer">Customer name</strong></div>
+              <div class="date-detail"><span class="preview-label">DATE</span><strong id="preview-date"></strong></div>
+            </div>
+            <div class="preview-table">
+              <div class="preview-table-head"><span>DESCRIPTION</span><span>QTY</span><span>RATE</span><span>AMOUNT</span></div>
+              <div id="preview-lines"></div>
+            </div>
+            <div class="preview-summary">
+              <div><span>Subtotal</span><span id="preview-subtotal">₹0.00</span></div>
+              <div><span>Tax (<span id="preview-tax-rate">0</span>%)</span><span id="preview-tax">₹0.00</span></div>
+              <div class="preview-total"><strong>Total due</strong><strong id="preview-total">₹0.00</strong></div>
+            </div>
+            <p class="preview-notes" id="preview-notes"></p>
+            <div class="preview-thanks">Thank you for your business.</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="content-card staff-card" id="staff" aria-labelledby="staff-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">TEAM OPERATIONS</p>
+          <h2 id="staff-heading">Staff management</h2>
+          <p class="section-subtitle">Keep staff details, monthly pay, and daily attendance together.</p>
+        </div>
+        <button class="button button-accent" id="add-staff-button" type="button"><span aria-hidden="true">＋</span> Add staff</button>
+      </div>
+      <div class="staff-toolbar">
+        <label class="field staff-date-field"><span>Attendance date</span><input id="attendance-date" type="date" required></label>
+        <p class="staff-summary" id="staff-summary" aria-live="polite"></p>
+      </div>
+      <div class="table-wrap">
+        <table class="staff-table" id="staff-table">
+          <thead>
+            <tr><th>STAFF MEMBER</th><th>ROLE</th><th>PHONE</th><th>EMAIL</th><th>MONTHLY PAY</th><th>ATTENDANCE</th><th class="actions-heading">ACTIONS</th></tr>
+          </thead>
+          <tbody id="staff-rows"></tbody>
+        </table>
+        <div class="empty-state" id="staff-empty" hidden>
+          <span class="empty-icon" aria-hidden="true">♧</span>
+          <strong>No staff added yet</strong>
+          <span>Add your first team member to start tracking attendance.</span>
+        </div>
+      </div>
+      <div class="table-note"><span class="note-check">✓</span> Attendance is saved separately for each date. Monthly pay and staff details save on this device.</div>
+    </section>
+
+    <div class="profile-layout" hidden>
+      <section class="content-card profile-card" id="profile" aria-label="Profile settings">
+        <form id="profile-form">
+          <div class="profile-form-grid">
+            <label class="field"><span>Business name</span><input id="profile-business-name" type="text" required maxlength="100" placeholder="Your textile company"></label>
+            <label class="field"><span>Contact person <span class="muted">(optional)</span></span><input id="profile-contact-name" type="text" maxlength="80" placeholder="Your name"></label>
+            <label class="field"><span>Email <span class="muted">(optional)</span></span><input id="profile-email" type="email" maxlength="120" placeholder="hello@example.com"></label>
+            <label class="field"><span>Phone <span class="muted">(optional)</span></span><input id="profile-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
+            <label class="field profile-address"><span>Business address <span class="muted">(optional)</span></span><textarea id="profile-address" rows="2" maxlength="240" placeholder="Street, city, postal code"></textarea></label>
+          </div>
+          <div class="profile-actions"><span class="profile-save-note">Saved on this device</span><button class="button button-accent" type="submit">Save profile</button></div>
+        </form>
+        <section class="appearance-settings" aria-labelledby="appearance-heading">
+          <div>
+            <p class="eyebrow">PERSONALIZE YOUR WORKSPACE</p>
+            <h3 id="appearance-heading">Display theme</h3>
+            <p class="section-subtitle">Choose the look that feels best for your daily work.</p>
+          </div>
+          <div class="theme-options" role="radiogroup" aria-label="Display theme">
+            <label class="theme-option">
+              <input type="radio" name="appearance-theme" value="default" checked>
+              <span class="theme-swatch theme-swatch-default" aria-hidden="true"></span>
+              <span class="theme-option-copy"><strong>Default</strong><small>Warm &amp; sage</small></span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="appearance-theme" value="white">
+              <span class="theme-swatch theme-swatch-white" aria-hidden="true"></span>
+              <span class="theme-option-copy"><strong>White</strong><small>Bright &amp; clean</small></span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="appearance-theme" value="black">
+              <span class="theme-swatch theme-swatch-black" aria-hidden="true"></span>
+              <span class="theme-option-copy"><strong>Black</strong><small>Dark &amp; focused</small></span>
+            </label>
+          </div>
+        </section>
+      </section>
+      <div class="profile-sidebar">
+        <section class="content-card user-profile-card" id="personal-profile" aria-labelledby="personal-profile-heading">
+          <div class="section-heading user-profile-heading">
+            <div>
+              <p class="eyebrow">YOUR ACCOUNT</p>
+              <h2 id="personal-profile-heading">Personal profile</h2>
+            </div>
+          </div>
+          <form id="user-profile-form">
+            <div class="user-photo-row">
+              <span class="user-photo-preview" id="user-photo-preview" aria-hidden="true">Y</span>
+              <div class="user-photo-actions">
+                <label class="button button-light photo-upload-button" for="user-photo">Upload photo</label>
+                <input id="user-photo" type="file" accept="image/*" hidden>
+                <button class="text-button remove-user-photo" id="remove-user-photo" type="button" hidden>Remove photo</button>
+                <small>JPG, PNG or WebP · optional</small>
+              </div>
+            </div>
+            <div class="user-profile-grid">
+              <label class="field"><span>Your name</span><input id="user-name" type="text" required maxlength="80" placeholder="Your name"></label>
+              <label class="field"><span>Role <span class="muted">(optional)</span></span><input id="user-role" type="text" maxlength="60" placeholder="e.g. Owner"></label>
+              <label class="field"><span>Email <span class="muted">(optional)</span></span><input id="user-email" type="email" maxlength="120" placeholder="you@example.com"></label>
+              <label class="field"><span>Phone <span class="muted">(optional)</span></span><input id="user-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
+            </div>
+            <section class="user-emergency-section" aria-labelledby="emergency-contact-heading">
+              <h3 id="emergency-contact-heading">Emergency contact</h3>
+              <div class="user-emergency-grid">
+                <label class="field"><span>Contact name</span><input id="user-emergency-name" type="text" maxlength="80" placeholder="Contact person"></label>
+                <label class="field"><span>Contact phone</span><input id="user-emergency-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
+              </div>
+            </section>
+            <div class="profile-actions"><span class="profile-save-note">Saved on this device</span><button class="button button-accent" type="submit">Save personal profile</button></div>
+          </form>
+        </section>
+        <aside class="content-card cash-balance-card" aria-labelledby="cash-heading">
+          <p class="eyebrow">BUSINESS FINANCES</p>
+          <h2 id="cash-heading">Cash on hand</h2>
+          <p class="section-subtitle">Your current cash balance.</p>
+          <div class="cash-balance-value" id="stat-cash">₹0.00</div>
+          <p class="cash-balance-note"><span class="foot-dot green-dot"></span> Manual balance · update anytime</p>
+          <button class="button button-light" id="edit-cash-button" type="button">✎ Edit balance</button>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="page-footer"><span><span data-company-name>M Tanish</span> <span class="footer-divider">/</span> Textile workspace</span><span>Made for the makers.</span></footer>
+  </main>
+
+  <dialog id="product-dialog" class="product-dialog">
+    <form id="product-form" method="dialog">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">CATALOGUE</p><h2 id="dialog-title">Add a product</h2></div>
+        <button class="icon-button close-dialog" type="button" aria-label="Close dialog">×</button>
+      </div>
+      <input id="product-id" type="hidden">
+      <div class="product-form-grid">
+        <label class="field"><span>Product name</span><input id="product-name" required maxlength="80" placeholder="e.g. Organic cotton"></label>
+        <label class="field"><span>SKU</span><input id="product-sku" required maxlength="32" placeholder="e.g. COT-001"></label>
+        <label class="field"><span>Fabric type</span><input id="product-category" required maxlength="40" placeholder="e.g. Cotton"></label>
+        <label class="field"><span>Quantity (metres)</span><input id="product-quantity" type="number" min="0" step="0.01" required></label>
+        <label class="field"><span>Price per metre (₹)</span><input id="product-price" type="number" min="0" step="0.01" required></label>
+        <label class="field image-field"><span>Product image</span><input id="product-image" type="file" accept="image/*"><small>Optional · JPG, PNG or WebP</small></label>
+      </div>
+      <div id="image-preview" class="image-preview" hidden></div>
+      <div class="dialog-actions"><button class="button button-light close-dialog" type="button">Cancel</button><button class="button button-accent" type="submit">Save product</button></div>
+    </form>
+  </dialog>
+  <dialog id="cash-dialog" class="cash-dialog">
+    <form id="cash-form">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">HOME DASHBOARD</p><h2>Update cash balance</h2></div>
+        <button class="icon-button close-dialog" type="button" aria-label="Close dialog">×</button>
+      </div>
+      <p class="section-subtitle cash-dialog-copy">Enter your current cash-on-hand balance. You can update it whenever it changes.</p>
+      <label class="field"><span>Cash balance (₹)</span><input id="cash-amount" type="number" min="0" step="0.01" required></label>
+      <div class="dialog-actions"><button class="button button-light close-dialog" type="button">Cancel</button><button class="button button-accent" type="submit">Save balance</button></div>
+    </form>
+  </dialog>
+  <dialog id="staff-dialog" class="staff-dialog">
+    <form id="staff-form">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">TEAM OPERATIONS</p><h2 id="staff-dialog-title">Add staff member</h2></div>
+        <button class="icon-button close-dialog" type="button" aria-label="Close dialog">×</button>
+      </div>
+      <input id="staff-id" type="hidden">
+      <div class="staff-form-grid">
+        <label class="field"><span>Full name</span><input id="staff-name" type="text" required maxlength="80" placeholder="Staff member name"></label>
+        <label class="field"><span>Role</span><input id="staff-role" type="text" required maxlength="60" placeholder="e.g. Tailor"></label>
+        <label class="field"><span>Phone <span class="muted">(optional)</span></span><input id="staff-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
+        <label class="field"><span>Email <span class="muted">(optional)</span></span><input id="staff-email" type="email" maxlength="120" placeholder="staff@example.com"></label>
+        <label class="field"><span>Monthly pay (₹)</span><input id="staff-monthly-pay" type="number" min="0" step="0.01" required></label>
+        <label class="field staff-notes-field"><span>Notes <span class="muted">(optional)</span></span><textarea id="staff-notes" rows="3" maxlength="400" placeholder="Additional staff details"></textarea></label>
+      </div>
+      <div class="dialog-actions"><button class="button button-light close-dialog" type="button">Cancel</button><button class="button button-accent" type="submit">Save staff member</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
