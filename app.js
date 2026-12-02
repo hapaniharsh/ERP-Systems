@@ -48,7 +48,6 @@ const elements = {
   staffDialog: $("#staff-dialog"),
   staffForm: $("#staff-form")
 };
-$(".profile-main-column").prepend($("#personal-profile"));
 let products = loadProducts();
 let staff = loadStaff();
 let profile = loadProfile();
@@ -202,7 +201,6 @@ function loadStaff() {
 function saveProducts(nextProducts) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProducts));
-    window.erpCloud?.scheduleSave();
     return true;
   } catch (error) {
     console.error("Could not save the catalogue.", error);
@@ -214,7 +212,6 @@ function saveProducts(nextProducts) {
 function saveStaff(nextStaff) {
   try {
     localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(nextStaff));
-    window.erpCloud?.scheduleSave();
     return true;
   } catch (error) {
     console.error("Could not save the staff list.", error);
@@ -234,11 +231,6 @@ function escapeHtml(value) {
   })[char]);
 }
 
-function safeImageDataUrl(value) {
-  if (typeof value !== "string" || value.length > 1500000) return "";
-  return /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : "";
-}
-
 function money(value) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(Number(value) || 0);
 }
@@ -254,10 +246,9 @@ function showToast(message, isError = false) {
 function renderUserAvatar() {
   const avatar = $("#user-profile-button");
   avatar.replaceChildren();
-  const photo = safeImageDataUrl(userProfile.photo);
-  if (photo) {
+  if (userProfile.photo) {
     const image = document.createElement("img");
-    image.src = photo;
+    image.src = userProfile.photo;
     image.alt = "";
     avatar.append(image);
   } else {
@@ -268,11 +259,10 @@ function renderUserAvatar() {
 
 function renderUserPhotoPreview(photo) {
   const preview = $("#user-photo-preview");
-  const safePhoto = safeImageDataUrl(photo);
   preview.replaceChildren();
-  if (safePhoto) {
+  if (photo) {
     const image = document.createElement("img");
-    image.src = safePhoto;
+    image.src = photo;
     image.alt = "";
     preview.append(image);
   } else {
@@ -328,9 +318,8 @@ function renderProducts() {
   const filtered = products.filter(product => [product.name, product.sku, product.category].some(value => String(value || "").toLowerCase().includes(query)));
   elements.rows.innerHTML = filtered.map(product => {
     const low = Number(product.quantity) < 25;
-    const image = safeImageDataUrl(product.image);
-    const thumbnail = image
-      ? `<img class="product-thumb" src="${escapeHtml(image)}" alt="">`
+    const thumbnail = product.image
+      ? `<img class="product-thumb" src="${product.image}" alt="">`
       : `<span class="product-thumb placeholder" aria-hidden="true">▧</span>`;
     return `<tr data-id="${escapeHtml(product.id)}">
       <td><div class="product-cell">${thumbnail}<span class="product-name">${escapeHtml(product.name)}</span></div></td>
@@ -358,9 +347,8 @@ function openProductDialog(product = null) {
   $("#product-price").value = product?.price ?? 0;
   $("#dialog-title").textContent = product ? "Edit product" : "Add a product";
   const preview = $("#image-preview");
-  const image = safeImageDataUrl(product?.image);
-  preview.hidden = !image;
-  preview.innerHTML = image ? `<img src="${escapeHtml(image)}" alt="Current product image">` : "";
+  preview.hidden = !product?.image;
+  preview.innerHTML = product?.image ? `<img src="${product.image}" alt="Current product image">` : "";
   elements.dialog.showModal();
 }
 
@@ -445,10 +433,7 @@ function handleProductChange(event) {
 }
 
 async function resizeImage(file) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error("Choose a JPG, PNG, or WebP image file.");
-  }
-  if (file.size > 5 * 1024 * 1024) throw new Error("Choose an image smaller than 5 MB.");
+  if (!file.type.startsWith("image/")) throw new Error("Choose a valid image file.");
   const image = new Image();
   const source = URL.createObjectURL(file);
   try {
@@ -457,16 +442,11 @@ async function resizeImage(file) {
       image.onerror = () => reject(new Error("The selected image could not be read."));
       image.src = source;
     });
-    if (image.naturalWidth * image.naturalHeight > 20000000) {
-      throw new Error("Choose an image with dimensions under 20 megapixels.");
-    }
     const scale = Math.min(1, 800 / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Image processing is unavailable in this browser.");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.78);
   } finally {
     URL.revokeObjectURL(source);
@@ -503,13 +483,10 @@ function workbookRows(data) {
 
 async function importSpreadsheet(file) {
   if (!window.XLSX) throw new Error("Excel support did not load. Check your internet connection and reload the page.");
-  if (file.size > 10 * 1024 * 1024) throw new Error("Choose a spreadsheet smaller than 10 MB.");
-  const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array", sheetRows: 10001 });
+  const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
   const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-  if (!firstSheet) throw new Error("The spreadsheet does not contain a readable worksheet.");
   const imported = workbookRows(window.XLSX.utils.sheet_to_json(firstSheet, { defval: "" }));
   if (!imported.length) throw new Error("No valid product rows found. Check the column names and values.");
-  if (imported.length > 10000) throw new Error("Import no more than 10,000 products at a time.");
   const nextProducts = products.map(product => ({ ...product }));
   let added = 0;
   let updated = 0;
@@ -533,12 +510,7 @@ function exportSpreadsheet() {
   if (!window.XLSX) {
     const header = ["Name", "SKU", "Category", "Quantity", "Price"];
     const rows = products.map(product => [product.name, product.sku, product.category, product.quantity, product.price]);
-    const csvCell = value => {
-      const text = String(value ?? "");
-      const safeText = /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
-      return `"${safeText.replace(/"/g, '""')}"`;
-    };
-    const csv = [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+    const csv = [header, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     link.download = "selvedge-inventory.csv";
@@ -710,7 +682,6 @@ $("#user-profile-form").addEventListener("submit", event => {
     localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(updatedUserProfile));
     userProfile = updatedUserProfile;
     renderUserAvatar();
-    window.erpCloud?.scheduleSave("user");
     showToast("Personal profile saved.");
   } catch (error) {
     console.error("Could not save the personal profile.", error);
@@ -736,7 +707,6 @@ $("#profile-form").addEventListener("submit", event => {
     profile = updatedProfile;
     renderCompanyBrand();
     renderInvoice();
-    window.erpCloud?.scheduleSave();
     showToast("Company profile saved.");
   } catch (error) {
     console.error("Could not save the company profile.", error);
@@ -770,7 +740,6 @@ $("#cash-form").addEventListener("submit", event => {
     localStorage.setItem(CASH_STORAGE_KEY, String(amount));
     cashBalance = amount;
     updateDashboard();
-    window.erpCloud?.scheduleSave();
     cashDialog.close();
     showToast("Cash balance saved.");
   } catch (error) {
@@ -783,8 +752,7 @@ $("#product-image").addEventListener("change", async event => {
   if (!file) return;
   try {
     pendingImage = await resizeImage(file);
-    const image = safeImageDataUrl(pendingImage);
-    $("#image-preview").innerHTML = image ? `<img src="${escapeHtml(image)}" alt="Selected product image">` : "";
+    $("#image-preview").innerHTML = `<img src="${pendingImage}" alt="Selected product image">`;
     $("#image-preview").hidden = false;
   } catch (error) {
     showToast(error.message, true);
@@ -900,121 +868,3 @@ const initialHash = window.location.hash || "#overview";
 setActiveNavigation(initialHash);
 updateProfileVisibility();
 if (initialHash === "#profile") $("#personal-profile").scrollIntoView({ block: "start" });
-
-window.erpApp = {
-  getCloudData() {
-    return { products, staff, profile, cashBalance };
-  },
-  getCloudUserProfile() {
-    return userProfile;
-  },
-  applyCloudData(data) {
-    const cloudData = data && typeof data === "object" && !Array.isArray(data) ? data : {};
-    const nextProducts = Array.isArray(cloudData.products) ? cloudData.products : [...starterProducts];
-    const nextStaff = Array.isArray(cloudData.staff) ? cloudData.staff : [];
-    const nextProfile = cloudData.profile && typeof cloudData.profile === "object" && !Array.isArray(cloudData.profile)
-      ? { ...defaultProfile, ...cloudData.profile }
-      : { ...defaultProfile };
-    const nextCash = Number.isFinite(Number(cloudData.cashBalance)) && Number(cloudData.cashBalance) >= 0
-      ? Number(cloudData.cashBalance)
-      : 0;
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProducts));
-    localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(nextStaff));
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProfile));
-    localStorage.setItem(CASH_STORAGE_KEY, String(nextCash));
-    products = loadProducts();
-    staff = loadStaff();
-    profile = loadProfile();
-    cashBalance = loadCashBalance();
-    $("#profile-business-name").value = profile.businessName;
-    $("#profile-contact-name").value = profile.contactName;
-    $("#profile-email").value = profile.email;
-    $("#profile-phone").value = profile.phone;
-    $("#profile-address").value = profile.address;
-    renderCompanyBrand();
-    renderProducts();
-    renderStaff();
-    renderInvoice();
-  },
-  applyCloudUserProfile(data) {
-    const cloudProfile = data && typeof data === "object" && !Array.isArray(data) ? data : {};
-    localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify({ ...defaultUserProfile, ...cloudProfile }));
-    userProfile = loadUserProfile();
-    $("#user-name").value = userProfile.name;
-    $("#user-role").value = userProfile.role;
-    $("#user-email").value = userProfile.email;
-    $("#user-phone").value = userProfile.phone;
-    $("#user-emergency-name").value = userProfile.emergencyContactName;
-    $("#user-emergency-phone").value = userProfile.emergencyContactPhone;
-    renderUserAvatar();
-    renderUserPhotoPreview(userProfile.photo);
-  },
-  setCloudSyncState(connected, email) {
-    const label = $("#auth-state-label");
-    const emailLabel = $("#auth-state-email");
-    if (connected) {
-      label.textContent = "Cloud sync active";
-      emailLabel.textContent = email;
-    } else if (email) {
-      label.textContent = "Signed in · sync unavailable";
-      emailLabel.textContent = email;
-    }
-  },
-  showCloudSyncError() {
-    showToast("Saved on this device, but cloud sync failed. Check your connection and account settings.", true);
-  }
-};
-
-if (window.erpCloud) {
-  window.erpCloud.initialize().then(result => {
-    if (!result?.locked) document.body.classList.remove("app-loading");
-  }).catch(error => {
-    console.error("Could not connect to the Supabase workspace.", error);
-    showToast(error.message || "Could not connect to Supabase. Check the project setup.", true);
-    if (localStorage.getItem("erp-authenticated-user")) window.location.replace("login.html");
-    else document.body.classList.remove("app-loading");
-  });
-} else if (localStorage.getItem("erp-authenticated-user")) {
-  window.location.replace("login.html");
-} else {
-  document.body.classList.remove("app-loading");
-}
-
-let deferredInstallPrompt = null;
-const installAppButton = $("#install-app-button");
-
-window.addEventListener("beforeinstallprompt", event => {
-  event.preventDefault();
-  deferredInstallPrompt = event;
-  installAppButton.hidden = false;
-});
-
-installAppButton.addEventListener("click", async () => {
-  if (!deferredInstallPrompt) return;
-
-  try {
-    await deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice;
-    if (choice.outcome === "accepted") showToast("ERP Systems installed on this device.");
-  } catch (error) {
-    console.error("App installation prompt failed.", error);
-    showToast("Could not start app installation. Use your browser menu to install.", true);
-  } finally {
-    deferredInstallPrompt = null;
-    installAppButton.hidden = true;
-  }
-});
-
-window.addEventListener("appinstalled", () => {
-  deferredInstallPrompt = null;
-  installAppButton.hidden = true;
-});
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(error => {
-      console.error("Service worker registration failed.", error);
-    });
-  });
-}
