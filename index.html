@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ERP Systems">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://wkrlvfmourhpyjdsfidi.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>M Tanish — Textile inventory &amp; billing</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -17,10 +17,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="supabase-client.js" defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" defer></script>
   <script src="app.js" defer></script>
 </head>
-<body>
+<body class="app-loading">
   <header class="topbar">
     <a class="brand" href="#overview" aria-label="M Tanish home">
       <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -291,19 +294,33 @@
           <div>
             <p class="eyebrow">SECURITY</p>
             <h2 id="account-access-heading">Account access</h2>
-            <p class="section-subtitle">Sign-in and password controls will be enabled after Supabase is connected.</p>
+            <p class="section-subtitle">Sign in to sync this workspace and securely share it with invited team members.</p>
           </div>
           <div class="account-access-status" role="status">
             <span aria-hidden="true"></span>
-            <div><strong>Authentication not connected</strong><small>No account is currently signed in.</small></div>
+            <div><strong id="auth-state-label">Not signed in</strong><small id="auth-state-email">Sign in to sync your business data.</small></div>
           </div>
-          <p class="account-security-note">Business records are stored in this browser, not a secured shared database yet. Avoid entering sensitive production data until Supabase authentication and row-level security are configured.</p>
+          <p class="account-security-note" id="account-security-note">Business records on this device are not connected to your account until you sign in.</p>
           <div class="account-access-actions">
-            <a class="button button-light" href="login.html">Sign in</a>
-            <button class="button button-light" type="button" disabled>Sign out</button>
-            <button class="button button-accent" type="button" disabled>Update password</button>
+            <a class="button button-light" id="account-sign-in" href="login.html">Sign in</a>
+            <button class="button button-light" id="account-sign-out" type="button" hidden>Sign out</button>
           </div>
           <a class="account-reset-link" href="forgot-password.html">Forgot password?</a>
+          <form id="password-update-form" class="password-update-form" hidden>
+            <h3>Update password</h3>
+            <label class="field"><span>New password</span><input id="new-password" type="password" autocomplete="new-password" minlength="10" required></label>
+            <label class="field"><span>Confirm new password</span><input id="confirm-password" type="password" autocomplete="new-password" minlength="10" required></label>
+            <button class="button button-accent" type="submit">Update password</button>
+          </form>
+          <section class="team-settings" aria-labelledby="team-settings-heading">
+            <h3 id="team-settings-heading">Workspace team</h3>
+            <ul id="team-members" class="team-members" aria-live="polite"></ul>
+            <form id="team-invite-form" class="team-invite-form">
+              <label class="field" for="team-invite-email"><span>Invite by email</span><input id="team-invite-email" type="email" autocomplete="email" maxlength="120" placeholder="teammate@company.com" required></label>
+              <div id="team-owner-controls"><button class="button button-light" type="submit">Invite team member</button></div>
+            </form>
+          </section>
+          <p class="auth-status-message" data-auth-status role="status" hidden></p>
         </section>
         <aside class="content-card cash-balance-card" aria-labelledby="cash-heading">
           <p class="eyebrow">BUSINESS FINANCES</p>

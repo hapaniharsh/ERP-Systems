@@ -1,9 +1,14 @@
-const CACHE_NAME = "erp-systems-shell-v1";
+const CACHE_NAME = "erp-systems-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./login.html",
+  "./forgot-password.html",
+  "./supabase-config.js",
+  "./supabase-client.js",
+  "./auth-pages.js",
   "./manifest.webmanifest",
   "./icons/app-icon.svg",
   "./icons/app-icon-192.png",

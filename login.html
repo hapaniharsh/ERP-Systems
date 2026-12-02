@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f5f1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://wkrlvfmourhpyjdsfidi.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Sign in — M Tanish</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="supabase-client.js" defer></script>
+  <script src="auth-pages.js" defer></script>
 </head>
 <body class="login-page">
   <main class="login-layout">
@@ -40,7 +44,8 @@
         <h2 id="login-heading">Welcome back</h2>
         <p class="login-intro">Sign in to continue to your inventory and team workspace.</p>
 
-        <form class="login-form">
+        <div id="login-form-panel">
+        <form class="login-form" id="login-form">
           <label class="login-field" for="login-email">
             <span>Email address</span>
             <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
@@ -50,16 +55,21 @@
             <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
           </label>
           <div class="login-options">
-            <label class="login-remember"><input type="checkbox" name="remember"> <span>Remember me</span></label>
             <a class="login-reset-link" href="forgot-password.html">Forgot password?</a>
           </div>
-          <button class="button button-accent login-submit" type="button" disabled>Sign in</button>
+          <button class="button button-accent login-submit" id="sign-in-submit" type="submit">Sign in</button>
+          <button class="button button-light login-submit" id="sign-up-submit" type="button">Create account</button>
         </form>
-
-        <p class="login-preview-note" role="status">
-          <span aria-hidden="true"></span>
-          Preview only: authentication is not connected yet. This form does not sign you in.
-        </p>
+        </div>
+        <section id="recovery-password-panel" hidden>
+          <h2>Choose a new password</h2>
+          <form id="recovery-password-form" class="login-form">
+            <label class="login-field" for="recovery-new-password"><span>New password</span><input id="recovery-new-password" type="password" autocomplete="new-password" minlength="10" required></label>
+            <label class="login-field" for="recovery-confirm-password"><span>Confirm new password</span><input id="recovery-confirm-password" type="password" autocomplete="new-password" minlength="10" required></label>
+            <button class="button button-accent login-submit" type="submit">Save new password</button>
+          </form>
+        </section>
+        <p class="auth-status-message" data-auth-status role="status" hidden></p>
         <a class="login-back-link" href="index.html">Back to workspace demo</a>
       </div>
     </section>

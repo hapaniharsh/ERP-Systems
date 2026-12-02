@@ -202,6 +202,7 @@ function loadStaff() {
 function saveProducts(nextProducts) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProducts));
+    window.erpCloud?.scheduleSave();
     return true;
   } catch (error) {
     console.error("Could not save the catalogue.", error);
@@ -213,6 +214,7 @@ function saveProducts(nextProducts) {
 function saveStaff(nextStaff) {
   try {
     localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(nextStaff));
+    window.erpCloud?.scheduleSave();
     return true;
   } catch (error) {
     console.error("Could not save the staff list.", error);
@@ -708,6 +710,7 @@ $("#user-profile-form").addEventListener("submit", event => {
     localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(updatedUserProfile));
     userProfile = updatedUserProfile;
     renderUserAvatar();
+    window.erpCloud?.scheduleSave("user");
     showToast("Personal profile saved.");
   } catch (error) {
     console.error("Could not save the personal profile.", error);
@@ -733,6 +736,7 @@ $("#profile-form").addEventListener("submit", event => {
     profile = updatedProfile;
     renderCompanyBrand();
     renderInvoice();
+    window.erpCloud?.scheduleSave();
     showToast("Company profile saved.");
   } catch (error) {
     console.error("Could not save the company profile.", error);
@@ -766,6 +770,7 @@ $("#cash-form").addEventListener("submit", event => {
     localStorage.setItem(CASH_STORAGE_KEY, String(amount));
     cashBalance = amount;
     updateDashboard();
+    window.erpCloud?.scheduleSave();
     cashDialog.close();
     showToast("Cash balance saved.");
   } catch (error) {
@@ -895,6 +900,86 @@ const initialHash = window.location.hash || "#overview";
 setActiveNavigation(initialHash);
 updateProfileVisibility();
 if (initialHash === "#profile") $("#personal-profile").scrollIntoView({ block: "start" });
+
+window.erpApp = {
+  getCloudData() {
+    return { products, staff, profile, cashBalance };
+  },
+  getCloudUserProfile() {
+    return userProfile;
+  },
+  applyCloudData(data) {
+    const cloudData = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    const nextProducts = Array.isArray(cloudData.products) ? cloudData.products : [...starterProducts];
+    const nextStaff = Array.isArray(cloudData.staff) ? cloudData.staff : [];
+    const nextProfile = cloudData.profile && typeof cloudData.profile === "object" && !Array.isArray(cloudData.profile)
+      ? { ...defaultProfile, ...cloudData.profile }
+      : { ...defaultProfile };
+    const nextCash = Number.isFinite(Number(cloudData.cashBalance)) && Number(cloudData.cashBalance) >= 0
+      ? Number(cloudData.cashBalance)
+      : 0;
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProducts));
+    localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(nextStaff));
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextProfile));
+    localStorage.setItem(CASH_STORAGE_KEY, String(nextCash));
+    products = loadProducts();
+    staff = loadStaff();
+    profile = loadProfile();
+    cashBalance = loadCashBalance();
+    $("#profile-business-name").value = profile.businessName;
+    $("#profile-contact-name").value = profile.contactName;
+    $("#profile-email").value = profile.email;
+    $("#profile-phone").value = profile.phone;
+    $("#profile-address").value = profile.address;
+    renderCompanyBrand();
+    renderProducts();
+    renderStaff();
+    renderInvoice();
+  },
+  applyCloudUserProfile(data) {
+    const cloudProfile = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify({ ...defaultUserProfile, ...cloudProfile }));
+    userProfile = loadUserProfile();
+    $("#user-name").value = userProfile.name;
+    $("#user-role").value = userProfile.role;
+    $("#user-email").value = userProfile.email;
+    $("#user-phone").value = userProfile.phone;
+    $("#user-emergency-name").value = userProfile.emergencyContactName;
+    $("#user-emergency-phone").value = userProfile.emergencyContactPhone;
+    renderUserAvatar();
+    renderUserPhotoPreview(userProfile.photo);
+  },
+  setCloudSyncState(connected, email) {
+    const label = $("#auth-state-label");
+    const emailLabel = $("#auth-state-email");
+    if (connected) {
+      label.textContent = "Cloud sync active";
+      emailLabel.textContent = email;
+    } else if (email) {
+      label.textContent = "Signed in · sync unavailable";
+      emailLabel.textContent = email;
+    }
+  },
+  showCloudSyncError() {
+    showToast("Saved on this device, but cloud sync failed. Check your connection and account settings.", true);
+  }
+};
+
+if (window.erpCloud) {
+  window.erpCloud.initialize().then(result => {
+    if (!result?.locked) document.body.classList.remove("app-loading");
+  }).catch(error => {
+    console.error("Could not connect to the Supabase workspace.", error);
+    showToast(error.message || "Could not connect to Supabase. Check the project setup.", true);
+    if (localStorage.getItem("erp-authenticated-user")) window.location.replace("login.html");
+    else document.body.classList.remove("app-loading");
+  });
+} else if (localStorage.getItem("erp-authenticated-user")) {
+  window.location.replace("login.html");
+} else {
+  document.body.classList.remove("app-loading");
+}
 
 let deferredInstallPrompt = null;
 const installAppButton = $("#install-app-button");

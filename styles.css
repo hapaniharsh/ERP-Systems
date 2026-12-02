@@ -13,6 +13,7 @@
 }
 
 * { box-sizing: border-box; }
+body.app-loading { visibility: hidden; }
 html { scroll-behavior: smooth; scroll-padding-top: 85px; }
 body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 15px; -webkit-font-smoothing: antialiased; }
 button, input, textarea { font: inherit; }
@@ -43,7 +44,7 @@ h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 8px; font: 700 34px/1.2 var(--display); letter-spacing: -1.4px; }
 .welcome-copy, .section-subtitle { margin: 0; color: #73786f; font-size: 13px; line-height: 1.55; }
 .button { border: 1px solid transparent; border-radius: 9px; padding: 11px 15px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; font-weight: 600; text-decoration: none; transition: background .16s, border-color .16s, transform .16s, box-shadow .16s; }
-.install-app-button[hidden] { display: none; }
+.install-app-button[hidden], .password-update-form[hidden], .team-settings[hidden], #account-sign-in[hidden] { display: none; }
 .button:hover { transform: translateY(-1px); }
 .button-dark { color: #fff; background: #34392f; }
 .button-dark:hover { background: #20251d; }
@@ -132,6 +133,14 @@ tbody tr:hover { background: #fafbf8; }
 .account-access-actions button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 .account-reset-link { width: fit-content; color: #687b5b; font-size: 10px; font-weight: 600; text-decoration: none; }
 .account-reset-link:hover { color: #394b31; text-decoration: underline; }
+.password-update-form, .team-settings { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+.password-update-form h3, .team-settings h3 { margin: 0; font: 700 14px var(--display); }
+.password-update-form .button, .team-invite-form .button { min-height: 38px; }
+.team-members { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.team-members li { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.team-invite-form { display: grid; gap: 10px; }
+.auth-status-message { border: 1px solid #dfe5d9; border-radius: 8px; padding: 10px 12px; color: #4b6240; background: #f3f6ef; font-size: 11px; line-height: 1.5; }
+.auth-status-message.error { border-color: #e8c9c1; color: #873e34; background: #fbf0ed; }
 .user-profile-heading { margin-bottom: 18px; }
 .cash-balance-card { padding: 26px; display: flex; flex-direction: column; align-items: flex-start; }
 .cash-balance-card .eyebrow { margin-bottom: 6px; }
