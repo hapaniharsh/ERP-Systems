@@ -895,3 +895,41 @@ const initialHash = window.location.hash || "#overview";
 setActiveNavigation(initialHash);
 updateProfileVisibility();
 if (initialHash === "#profile") $("#personal-profile").scrollIntoView({ block: "start" });
+
+let deferredInstallPrompt = null;
+const installAppButton = $("#install-app-button");
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installAppButton.hidden = false;
+});
+
+installAppButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+
+  try {
+    await deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice.outcome === "accepted") showToast("ERP Systems installed on this device.");
+  } catch (error) {
+    console.error("App installation prompt failed.", error);
+    showToast("Could not start app installation. Use your browser menu to install.", true);
+  } finally {
+    deferredInstallPrompt = null;
+    installAppButton.hidden = true;
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installAppButton.hidden = true;
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.error("Service worker registration failed.", error);
+    });
+  });
+}
