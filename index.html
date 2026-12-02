@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4f0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>M Tanish — Textile inventory &amp; billing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -200,42 +202,50 @@
     </section>
 
     <div class="profile-layout" hidden>
-      <section class="content-card profile-card" id="profile" aria-label="Profile settings">
-        <form id="profile-form">
-          <div class="profile-form-grid">
-            <label class="field"><span>Business name</span><input id="profile-business-name" type="text" required maxlength="100" placeholder="Your textile company"></label>
-            <label class="field"><span>Contact person <span class="muted">(optional)</span></span><input id="profile-contact-name" type="text" maxlength="80" placeholder="Your name"></label>
-            <label class="field"><span>Email <span class="muted">(optional)</span></span><input id="profile-email" type="email" maxlength="120" placeholder="hello@example.com"></label>
-            <label class="field"><span>Phone <span class="muted">(optional)</span></span><input id="profile-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
-            <label class="field profile-address"><span>Business address <span class="muted">(optional)</span></span><textarea id="profile-address" rows="2" maxlength="240" placeholder="Street, city, postal code"></textarea></label>
+      <div class="profile-main-column">
+        <section class="content-card profile-card" id="profile" aria-labelledby="business-details-heading">
+          <div class="section-heading profile-section-heading">
+            <div>
+              <p class="eyebrow">BUSINESS</p>
+              <h2 id="business-details-heading">Business details</h2>
+            </div>
           </div>
-          <div class="profile-actions"><span class="profile-save-note">Saved on this device</span><button class="button button-accent" type="submit">Save profile</button></div>
-        </form>
-        <section class="appearance-settings" aria-labelledby="appearance-heading">
-          <div>
-            <p class="eyebrow">PERSONALIZE YOUR WORKSPACE</p>
-            <h3 id="appearance-heading">Display theme</h3>
-            <p class="section-subtitle">Choose the look that feels best for your daily work.</p>
-          </div>
-          <div class="theme-options" role="radiogroup" aria-label="Display theme">
-            <label class="theme-option">
-              <input type="radio" name="appearance-theme" value="default" checked>
-              <span class="theme-swatch theme-swatch-default" aria-hidden="true"></span>
-              <span class="theme-option-copy"><strong>Default</strong><small>Warm &amp; sage</small></span>
-            </label>
-            <label class="theme-option">
-              <input type="radio" name="appearance-theme" value="white">
-              <span class="theme-swatch theme-swatch-white" aria-hidden="true"></span>
-              <span class="theme-option-copy"><strong>White</strong><small>Bright &amp; clean</small></span>
-            </label>
-            <label class="theme-option">
-              <input type="radio" name="appearance-theme" value="black">
-              <span class="theme-swatch theme-swatch-black" aria-hidden="true"></span>
-              <span class="theme-option-copy"><strong>Black</strong><small>Dark &amp; focused</small></span>
-            </label>
-          </div>
+          <form id="profile-form">
+            <div class="profile-form-grid">
+              <label class="field"><span>Business name</span><input id="profile-business-name" type="text" required maxlength="100" placeholder="Your textile company"></label>
+              <label class="field"><span>Contact person <span class="muted">(optional)</span></span><input id="profile-contact-name" type="text" maxlength="80" placeholder="Your name"></label>
+              <label class="field"><span>Email <span class="muted">(optional)</span></span><input id="profile-email" type="email" maxlength="120" placeholder="hello@example.com"></label>
+              <label class="field"><span>Phone <span class="muted">(optional)</span></span><input id="profile-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
+              <label class="field profile-address"><span>Business address <span class="muted">(optional)</span></span><textarea id="profile-address" rows="2" maxlength="240" placeholder="Street, city, postal code"></textarea></label>
+            </div>
+            <div class="profile-actions"><span class="profile-save-note">Saved on this device</span><button class="button button-accent" type="submit">Save profile</button></div>
+          </form>
+          <section class="appearance-settings" aria-labelledby="appearance-heading">
+            <div>
+              <p class="eyebrow">PERSONALIZE YOUR WORKSPACE</p>
+              <h3 id="appearance-heading">Display theme</h3>
+              <p class="section-subtitle">Choose the look that feels best for your daily work.</p>
+            </div>
+            <div class="theme-options" role="radiogroup" aria-label="Display theme">
+              <label class="theme-option">
+                <input type="radio" name="appearance-theme" value="default" checked>
+                <span class="theme-swatch theme-swatch-default" aria-hidden="true"></span>
+                <span class="theme-option-copy"><strong>Default</strong><small>Warm &amp; sage</small></span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="appearance-theme" value="white">
+                <span class="theme-swatch theme-swatch-white" aria-hidden="true"></span>
+                <span class="theme-option-copy"><strong>White</strong><small>Bright &amp; clean</small></span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="appearance-theme" value="black">
+                <span class="theme-swatch theme-swatch-black" aria-hidden="true"></span>
+                <span class="theme-option-copy"><strong>Black</strong><small>Dark &amp; focused</small></span>
+              </label>
+            </div>
+          </section>
         </section>
-      </section>
+      </div>
       <div class="profile-sidebar">
         <section class="content-card user-profile-card" id="personal-profile" aria-labelledby="personal-profile-heading">
           <div class="section-heading user-profile-heading">
@@ -269,6 +279,24 @@
             </section>
             <div class="profile-actions"><span class="profile-save-note">Saved on this device</span><button class="button button-accent" type="submit">Save personal profile</button></div>
           </form>
+        </section>
+        <section class="content-card account-access-card" aria-labelledby="account-access-heading">
+          <div>
+            <p class="eyebrow">SECURITY</p>
+            <h2 id="account-access-heading">Account access</h2>
+            <p class="section-subtitle">Sign-in and password controls will be enabled after Supabase is connected.</p>
+          </div>
+          <div class="account-access-status" role="status">
+            <span aria-hidden="true"></span>
+            <div><strong>Authentication not connected</strong><small>No account is currently signed in.</small></div>
+          </div>
+          <p class="account-security-note">Business records are stored in this browser, not a secured shared database yet. Avoid entering sensitive production data until Supabase authentication and row-level security are configured.</p>
+          <div class="account-access-actions">
+            <a class="button button-light" href="login.html">Sign in</a>
+            <button class="button button-light" type="button" disabled>Sign out</button>
+            <button class="button button-accent" type="button" disabled>Update password</button>
+          </div>
+          <a class="account-reset-link" href="forgot-password.html">Forgot password?</a>
         </section>
         <aside class="content-card cash-balance-card" aria-labelledby="cash-heading">
           <p class="eyebrow">BUSINESS FINANCES</p>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Sign in — M Tanish</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="login-page">
+  <main class="login-layout">
+    <section class="login-story" aria-label="Textile workspace">
+      <a class="brand login-brand" href="index.html" aria-label="M Tanish workspace">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>M Tanish</span>
+      </a>
+      <div class="login-story-copy">
+        <p class="eyebrow">A CALMER WAY TO RUN YOUR BUSINESS</p>
+        <h1>Your work,<br>in good order.</h1>
+        <p>Bring your fabrics, stock, and day-to-day operations together in one workspace.</p>
+      </div>
+      <div class="login-art" aria-hidden="true">
+        <div class="login-art-orbit"></div>
+        <div class="login-art-swatch swatch-one"></div>
+        <div class="login-art-swatch swatch-two"></div>
+        <div class="login-art-swatch swatch-three"></div>
+        <div class="login-art-caption"><span></span> Made for the makers</div>
+      </div>
+      <p class="login-story-foot">Textile workspace <span>/</span> Inventory &amp; billing</p>
+    </section>
+
+    <section class="login-panel" aria-labelledby="login-heading">
+      <div class="login-card">
+        <p class="eyebrow">YOUR WORKSPACE</p>
+        <h2 id="login-heading">Welcome back</h2>
+        <p class="login-intro">Sign in to continue to your inventory and team workspace.</p>
+
+        <form class="login-form">
+          <label class="login-field" for="login-email">
+            <span>Email address</span>
+            <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
+          </label>
+          <label class="login-field" for="login-password">
+            <span>Password</span>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          </label>
+          <div class="login-options">
+            <label class="login-remember"><input type="checkbox" name="remember"> <span>Remember me</span></label>
+            <a class="login-reset-link" href="forgot-password.html">Forgot password?</a>
+          </div>
+          <button class="button button-accent login-submit" type="button" disabled>Sign in</button>
+        </form>
+
+        <p class="login-preview-note" role="status">
+          <span aria-hidden="true"></span>
+          Preview only: authentication is not connected yet. This form does not sign you in.
+        </p>
+        <a class="login-back-link" href="index.html">Back to workspace demo</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

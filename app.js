@@ -48,6 +48,7 @@ const elements = {
   staffDialog: $("#staff-dialog"),
   staffForm: $("#staff-form")
 };
+$(".profile-main-column").prepend($("#personal-profile"));
 let products = loadProducts();
 let staff = loadStaff();
 let profile = loadProfile();
@@ -231,6 +232,11 @@ function escapeHtml(value) {
   })[char]);
 }
 
+function safeImageDataUrl(value) {
+  if (typeof value !== "string" || value.length > 1500000) return "";
+  return /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : "";
+}
+
 function money(value) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(Number(value) || 0);
 }
@@ -246,9 +252,10 @@ function showToast(message, isError = false) {
 function renderUserAvatar() {
   const avatar = $("#user-profile-button");
   avatar.replaceChildren();
-  if (userProfile.photo) {
+  const photo = safeImageDataUrl(userProfile.photo);
+  if (photo) {
     const image = document.createElement("img");
-    image.src = userProfile.photo;
+    image.src = photo;
     image.alt = "";
     avatar.append(image);
   } else {
@@ -259,10 +266,11 @@ function renderUserAvatar() {
 
 function renderUserPhotoPreview(photo) {
   const preview = $("#user-photo-preview");
+  const safePhoto = safeImageDataUrl(photo);
   preview.replaceChildren();
-  if (photo) {
+  if (safePhoto) {
     const image = document.createElement("img");
-    image.src = photo;
+    image.src = safePhoto;
     image.alt = "";
     preview.append(image);
   } else {
@@ -318,8 +326,9 @@ function renderProducts() {
   const filtered = products.filter(product => [product.name, product.sku, product.category].some(value => String(value || "").toLowerCase().includes(query)));
   elements.rows.innerHTML = filtered.map(product => {
     const low = Number(product.quantity) < 25;
-    const thumbnail = product.image
-      ? `<img class="product-thumb" src="${product.image}" alt="">`
+    const image = safeImageDataUrl(product.image);
+    const thumbnail = image
+      ? `<img class="product-thumb" src="${escapeHtml(image)}" alt="">`
       : `<span class="product-thumb placeholder" aria-hidden="true">▧</span>`;
     return `<tr data-id="${escapeHtml(product.id)}">
       <td><div class="product-cell">${thumbnail}<span class="product-name">${escapeHtml(product.name)}</span></div></td>
@@ -347,8 +356,9 @@ function openProductDialog(product = null) {
   $("#product-price").value = product?.price ?? 0;
   $("#dialog-title").textContent = product ? "Edit product" : "Add a product";
   const preview = $("#image-preview");
-  preview.hidden = !product?.image;
-  preview.innerHTML = product?.image ? `<img src="${product.image}" alt="Current product image">` : "";
+  const image = safeImageDataUrl(product?.image);
+  preview.hidden = !image;
+  preview.innerHTML = image ? `<img src="${escapeHtml(image)}" alt="Current product image">` : "";
   elements.dialog.showModal();
 }
 
@@ -433,7 +443,10 @@ function handleProductChange(event) {
 }
 
 async function resizeImage(file) {
-  if (!file.type.startsWith("image/")) throw new Error("Choose a valid image file.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Choose a JPG, PNG, or WebP image file.");
+  }
+  if (file.size > 5 * 1024 * 1024) throw new Error("Choose an image smaller than 5 MB.");
   const image = new Image();
   const source = URL.createObjectURL(file);
   try {
@@ -442,11 +455,16 @@ async function resizeImage(file) {
       image.onerror = () => reject(new Error("The selected image could not be read."));
       image.src = source;
     });
+    if (image.naturalWidth * image.naturalHeight > 20000000) {
+      throw new Error("Choose an image with dimensions under 20 megapixels.");
+    }
     const scale = Math.min(1, 800 / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image processing is unavailable in this browser.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.78);
   } finally {
     URL.revokeObjectURL(source);
@@ -483,10 +501,13 @@ function workbookRows(data) {
 
 async function importSpreadsheet(file) {
   if (!window.XLSX) throw new Error("Excel support did not load. Check your internet connection and reload the page.");
-  const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+  if (file.size > 10 * 1024 * 1024) throw new Error("Choose a spreadsheet smaller than 10 MB.");
+  const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array", sheetRows: 10001 });
   const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+  if (!firstSheet) throw new Error("The spreadsheet does not contain a readable worksheet.");
   const imported = workbookRows(window.XLSX.utils.sheet_to_json(firstSheet, { defval: "" }));
   if (!imported.length) throw new Error("No valid product rows found. Check the column names and values.");
+  if (imported.length > 10000) throw new Error("Import no more than 10,000 products at a time.");
   const nextProducts = products.map(product => ({ ...product }));
   let added = 0;
   let updated = 0;
@@ -510,7 +531,12 @@ function exportSpreadsheet() {
   if (!window.XLSX) {
     const header = ["Name", "SKU", "Category", "Quantity", "Price"];
     const rows = products.map(product => [product.name, product.sku, product.category, product.quantity, product.price]);
-    const csv = [header, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const csvCell = value => {
+      const text = String(value ?? "");
+      const safeText = /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safeText.replace(/"/g, '""')}"`;
+    };
+    const csv = [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     link.download = "selvedge-inventory.csv";
@@ -752,7 +778,8 @@ $("#product-image").addEventListener("change", async event => {
   if (!file) return;
   try {
     pendingImage = await resizeImage(file);
-    $("#image-preview").innerHTML = `<img src="${pendingImage}" alt="Selected product image">`;
+    const image = safeImageDataUrl(pendingImage);
+    $("#image-preview").innerHTML = image ? `<img src="${escapeHtml(image)}" alt="Selected product image">` : "";
     $("#image-preview").hidden = false;
   } catch (error) {
     showToast(error.message, true);
