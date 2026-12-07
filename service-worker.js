@@ -1,4 +1,4 @@
-const CACHE_NAME = "erp-systems-shell-v13";
+const CACHE_NAME = "erp-systems-shell-v26";
 const APP_SHELL = [
   "./",
   "./index.html",

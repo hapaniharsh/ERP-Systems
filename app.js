@@ -20,6 +20,7 @@ const defaultProfile = {
   contactName: "",
   email: "",
   phone: "",
+  gstin: "",
   address: ""
 };
 const starterProducts = [
@@ -61,7 +62,6 @@ let cashBalance = loadCashBalance();
 let userProfile = loadUserProfile();
 let toastTimer;
 let pendingImage = "";
-let pendingUserPhoto = null;
 let payrollMonth = localDateInputValue().slice(0, 7);
 
 function loadUserProfile() {
@@ -148,7 +148,6 @@ function renderCompanyBrand() {
     element.textContent = companyName;
   });
   $(".brand").setAttribute("aria-label", `${companyName} home`);
-  document.title = `${companyName} — Textile inventory & billing`;
 }
 
 function loadProducts() {
@@ -287,49 +286,26 @@ function money(value) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(Number(value) || 0);
 }
 
+function digitsOnly(value) {
+  return String(value ?? "").replace(/[^0-9]/g, "");
+}
+
+function sanitizeDigitsInput(input) {
+  const value = input.value;
+  const cursor = input.selectionStart ?? value.length;
+  const filtered = digitsOnly(value);
+  if (filtered === value) return;
+  const filteredCursor = digitsOnly(value.slice(0, cursor)).length;
+  input.value = filtered;
+  input.setSelectionRange(filteredCursor, filteredCursor);
+}
+
 function showToast(message, isError = false) {
   elements.toast.textContent = message;
   elements.toast.classList.toggle("error", isError);
   elements.toast.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => elements.toast.classList.remove("show"), 2800);
-}
-
-function renderProfileIdentity() {
-  const identityAvatar = $("#profile-identity-avatar");
-  identityAvatar.replaceChildren();
-  const photo = safeImageDataUrl(userProfile.photo);
-  if (photo) {
-    const image = document.createElement("img");
-    image.src = photo;
-    image.alt = "";
-    identityAvatar.append(image);
-  } else {
-    const initial = userProfile.name.trim().charAt(0).toUpperCase() || "Y";
-    identityAvatar.textContent = initial;
-  }
-  $("#profile-identity-name").textContent = userProfile.name.trim() || "Your profile";
-}
-
-function renderUserPhotoPreview(photo) {
-  const preview = $("#user-photo-preview");
-  const identityAvatar = $("#profile-identity-avatar");
-  const safePhoto = safeImageDataUrl(photo);
-  preview.replaceChildren();
-  identityAvatar.replaceChildren();
-  if (safePhoto) {
-    const image = document.createElement("img");
-    image.src = safePhoto;
-    image.alt = "";
-    preview.append(image);
-    identityAvatar.append(image.cloneNode());
-  } else {
-    const initial = ($("#user-name").value.trim() || userProfile.name).charAt(0).toUpperCase() || "Y";
-    preview.textContent = initial;
-    identityAvatar.textContent = initial;
-  }
-  $("#profile-identity-name").textContent = $("#user-name").value.trim() || userProfile.name.trim() || "Your profile";
-  $("#remove-user-photo").hidden = !photo;
 }
 
 function updateDashboard() {
@@ -867,47 +843,21 @@ elements.payrollMonth.addEventListener("change", event => {
   renderStaff();
 });
 $("#user-name").value = userProfile.name;
-$("#user-role").value = userProfile.role;
 $("#user-email").value = userProfile.email;
-$("#user-phone").value = userProfile.phone;
-$("#user-emergency-name").value = userProfile.emergencyContactName;
-$("#user-emergency-phone").value = userProfile.emergencyContactPhone;
-$("#user-photo").value = "";
-renderUserPhotoPreview(userProfile.photo);
-$("#user-name").addEventListener("input", () => {
-  $("#profile-identity-name").textContent = $("#user-name").value.trim() || "Your profile";
-  const photo = pendingUserPhoto === null ? userProfile.photo : pendingUserPhoto;
-  if (!photo) renderUserPhotoPreview("");
-});
-$("#user-photo").addEventListener("change", async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  try {
-    pendingUserPhoto = await resizeImage(file);
-    renderUserPhotoPreview(pendingUserPhoto);
-  } catch (error) {
-    showToast(error.message, true);
-  }
-});
-$("#remove-user-photo").addEventListener("click", () => {
-  pendingUserPhoto = "";
-  renderUserPhotoPreview("");
-});
+const userPhoneInput = $("#user-phone");
+userPhoneInput.value = digitsOnly(userProfile.phone);
+userPhoneInput.addEventListener("input", () => sanitizeDigitsInput(userPhoneInput));
 $("#user-profile-form").addEventListener("submit", event => {
   event.preventDefault();
   const updatedUserProfile = {
+    ...userProfile,
     name: $("#user-name").value.trim(),
-    role: $("#user-role").value.trim(),
     email: $("#user-email").value.trim(),
-    phone: $("#user-phone").value.trim(),
-    emergencyContactName: $("#user-emergency-name").value.trim(),
-    emergencyContactPhone: $("#user-emergency-phone").value.trim(),
-    photo: pendingUserPhoto === null ? userProfile.photo : pendingUserPhoto
+    phone: digitsOnly($("#user-phone").value)
   };
   try {
     localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(updatedUserProfile));
     userProfile = updatedUserProfile;
-    renderProfileIdentity();
     window.erpCloud?.scheduleSave("user");
     showToast("Personal profile saved.");
   } catch (error) {
@@ -919,6 +869,7 @@ $("#profile-business-name").value = profile.businessName;
 $("#profile-contact-name").value = profile.contactName;
 $("#profile-email").value = profile.email;
 $("#profile-phone").value = profile.phone;
+$("#profile-gstin").value = profile.gstin;
 $("#profile-address").value = profile.address;
 $("#profile-form").addEventListener("submit", event => {
   event.preventDefault();
@@ -927,6 +878,7 @@ $("#profile-form").addEventListener("submit", event => {
     contactName: $("#profile-contact-name").value.trim(),
     email: $("#profile-email").value.trim(),
     phone: $("#profile-phone").value.trim(),
+    gstin: $("#profile-gstin").value.trim(),
     address: $("#profile-address").value.trim()
   };
   try {
@@ -1022,6 +974,7 @@ elements.form.addEventListener("submit", event => {
   showToast(id ? "Product updated." : "Product added.");
 });
 
+$("#import-button").addEventListener("click", () => $("#excel-file").click());
 $("#excel-file").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;
@@ -1074,42 +1027,70 @@ renderCompanyBrand();
 $("#home-date").textContent = today.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 $("#copyright-year").textContent = String(today.getFullYear());
 applyTheme(loadTheme());
-renderProfileIdentity();
 $("#invoice-number").value = makeInvoiceNumber();
 $("#invoice-date").value = localDateInputValue();
 renderProducts();
 renderStaff();
 addInvoiceItem();
 
-const navigationLinks = $$(".bottom-nav .nav-link");
-let previousScrollY = window.scrollY;
+const navigationGroups = $$(".main-nav, .bottom-nav").map(nav => $$(".nav-link", nav));
+const navigationLinks = navigationGroups.flat();
+const isReload = performance.getEntriesByType("navigation")[0]?.type === "reload";
+const topbar = $(".topbar");
+const headerScrollThreshold = 12;
+let headerScrollReference = Math.max(0, window.scrollY);
+
+if (isReload) {
+  const scrollRestoration = window.history.scrollRestoration;
+  window.history.scrollRestoration = "manual";
+  window.addEventListener("pageshow", () => {
+    // Let the browser finish the reload before restoring its normal scroll handling.
+    window.setTimeout(() => {
+      window.history.scrollRestoration = scrollRestoration;
+    }, 0);
+  }, { once: true });
+}
 
 window.addEventListener("scroll", () => {
-  const currentScrollY = window.scrollY;
-  const header = $(".topbar");
+  const scrollRoot = document.scrollingElement;
+  const maxScrollY = scrollRoot.scrollHeight - scrollRoot.clientHeight;
+  const currentScrollY = Math.max(0, Math.min(window.scrollY, maxScrollY));
 
-  if (currentScrollY < 12 || currentScrollY < previousScrollY) {
-    header.classList.remove("header-hidden");
-  } else if (currentScrollY > previousScrollY) {
-    header.classList.add("header-hidden");
+  if (currentScrollY === 0 || document.body.classList.contains("app-loading")) {
+    topbar.classList.remove("header-hidden");
+    headerScrollReference = currentScrollY;
+  } else {
+    const headerHidden = topbar.classList.contains("header-hidden");
+    // Measure from the furthest point reached before the scroll direction reverses.
+    headerScrollReference = headerHidden
+      ? Math.min(headerScrollReference, currentScrollY)
+      : Math.max(headerScrollReference, currentScrollY);
+    if (Math.abs(currentScrollY - headerScrollReference) >= headerScrollThreshold) {
+      topbar.classList.toggle("header-hidden", !headerHidden);
+      headerScrollReference = currentScrollY;
+    }
   }
   updateActiveNavigationFromScroll();
-  previousScrollY = currentScrollY;
 }, { passive: true });
 
-function setActiveNavigation(href) {
-  navigationLinks.forEach(link => {
-    link.classList.toggle("active", link.getAttribute("href") === href);
+function setActiveNavigation(href, links = navigationLinks) {
+  links.forEach(link => {
+    const active = link.getAttribute("href") === href;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
   });
 }
 
 function updateActiveNavigationFromScroll() {
   if (document.body.classList.contains("profile-view")) return;
-  const activeSection = navigationLinks
-    .map(link => document.getElementById(link.hash.slice(1)))
-    .filter(section => section && section.id !== "profile" && section.getBoundingClientRect().top <= 120)
-    .pop();
-  setActiveNavigation(activeSection ? `#${activeSection.id}` : "#overview");
+  navigationGroups.forEach(links => {
+    const activeSection = links
+      .map(link => document.getElementById(link.hash.slice(1)))
+      .filter(section => section && section.id !== "profile" && section.getBoundingClientRect().top <= 120)
+      .pop();
+    setActiveNavigation(activeSection ? `#${activeSection.id}` : "#overview", links);
+  });
 }
 
 function updateProfileVisibility() {
@@ -1124,8 +1105,12 @@ navigationLinks.forEach(link => {
 $(".brand").addEventListener("click", () => setActiveNavigation("#overview"));
 window.addEventListener("hashchange", () => {
   const currentHash = window.location.hash || "#overview";
+  const wasProfileView = document.body.classList.contains("profile-view");
   setActiveNavigation(currentHash);
   updateProfileVisibility();
+  if (wasProfileView !== (currentHash === "#profile")) {
+    document.getElementById(currentHash.slice(1))?.scrollIntoView();
+  }
 });
 const initialHash = window.location.hash || "#overview";
 setActiveNavigation(initialHash);
@@ -1162,6 +1147,7 @@ window.erpApp = {
     $("#profile-contact-name").value = profile.contactName;
     $("#profile-email").value = profile.email;
     $("#profile-phone").value = profile.phone;
+    $("#profile-gstin").value = profile.gstin;
     $("#profile-address").value = profile.address;
     renderCompanyBrand();
     renderProducts();
@@ -1173,24 +1159,8 @@ window.erpApp = {
     localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify({ ...defaultUserProfile, ...cloudProfile }));
     userProfile = loadUserProfile();
     $("#user-name").value = userProfile.name;
-    $("#user-role").value = userProfile.role;
     $("#user-email").value = userProfile.email;
-    $("#user-phone").value = userProfile.phone;
-    $("#user-emergency-name").value = userProfile.emergencyContactName;
-    $("#user-emergency-phone").value = userProfile.emergencyContactPhone;
-    renderProfileIdentity();
-    renderUserPhotoPreview(userProfile.photo);
-  },
-  setCloudSyncState(connected, email) {
-    const label = $("#auth-state-label");
-    const emailLabel = $("#auth-state-email");
-    if (connected) {
-      label.textContent = "Cloud sync active";
-      emailLabel.textContent = email;
-    } else if (email) {
-      label.textContent = "Signed in · sync unavailable";
-      emailLabel.textContent = email;
-    }
+    $("#user-phone").value = digitsOnly(userProfile.phone);
   },
   showCloudSyncError() {
     showToast("Saved on this device, but cloud sync failed. Check your connection and account settings.", true);
@@ -1199,17 +1169,21 @@ window.erpApp = {
 
 if (window.erpCloud) {
   window.erpCloud.initialize().then(result => {
-    if (!result?.locked) document.body.classList.remove("app-loading");
+    if (result.locked) return;
+    if (isReload) {
+      window.history.replaceState(window.history.state, "", "#overview");
+      updateProfileVisibility();
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      setActiveNavigation("#overview");
+    }
+    document.body.classList.remove("app-loading");
   }).catch(error => {
     console.error("Could not connect to the Supabase workspace.", error);
     showToast(error.message || "Could not connect to Supabase. Check the project setup.", true);
-    if (localStorage.getItem("erp-authenticated-user")) window.location.replace("login.html");
-    else document.body.classList.remove("app-loading");
+    window.location.replace("login.html");
   });
-} else if (localStorage.getItem("erp-authenticated-user")) {
-  window.location.replace("login.html");
 } else {
-  document.body.classList.remove("app-loading");
+  window.location.replace("login.html");
 }
 
 let deferredInstallPrompt = null;

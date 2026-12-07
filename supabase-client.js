@@ -1,6 +1,23 @@
 (() => {
+  function showMessage(message, isError = false, status = document.querySelector("[data-auth-status]")) {
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+    status.hidden = !message;
+  }
+
   const config = window.ERP_SUPABASE_CONFIG;
-  if (!config || !window.supabase?.createClient) return;
+  const signOutButton = document.querySelector("#account-sign-out");
+  if (!config || !window.supabase?.createClient) {
+    document.querySelector("#account-reset-form")?.addEventListener("submit", event => {
+      event.preventDefault();
+      showMessage("Authentication could not load. Check your connection and reload this page.", true, document.querySelector("#account-reset-status"));
+    });
+    signOutButton?.addEventListener("click", () => {
+      window.location.replace("login.html");
+    });
+    return;
+  }
 
   const client = window.supabase.createClient(config.url, config.publishableKey, {
     auth: {
@@ -16,29 +33,13 @@
   const pendingSyncs = new Set();
   let syncing = false;
 
-  function showMessage(message, isError = false) {
-    const status = document.querySelector("[data-auth-status]");
-    if (!status) return;
-    status.textContent = message;
-    status.classList.toggle("error", isError);
-    status.hidden = !message;
-  }
-
   function renderAccount(sessionValue) {
-    const label = document.querySelector("#auth-state-label");
-    const email = document.querySelector("#auth-state-email");
-    const signIn = document.querySelector("#account-sign-in");
-    const signOut = document.querySelector("#account-sign-out");
+    const workspaceSettings = document.querySelector("#workspace-settings-card");
     const passwordForm = document.querySelector("#password-update-form");
-    const warning = document.querySelector("#account-security-note");
     const teamSettings = document.querySelector(".team-settings");
 
-    if (label) label.textContent = sessionValue ? "Signed in" : "Not signed in";
-    if (email) email.textContent = sessionValue?.user?.email || "Sign in to sync your business data.";
-    if (signIn) signIn.hidden = Boolean(sessionValue);
-    if (signOut) signOut.hidden = !sessionValue;
+    if (workspaceSettings) workspaceSettings.hidden = !sessionValue;
     if (passwordForm) passwordForm.hidden = !sessionValue;
-    if (warning) warning.hidden = Boolean(sessionValue);
     if (teamSettings) teamSettings.hidden = !sessionValue;
   }
 
@@ -194,11 +195,8 @@
     session = data.session;
     renderAccount(session);
     if (!session) {
-      if (localStorage.getItem("erp-authenticated-user")) {
-        window.location.replace("login.html");
-        return { locked: true };
-      }
-      return { locked: false };
+      window.location.replace("login.html");
+      return { locked: true };
     }
 
     localStorage.setItem("erp-authenticated-user", session.user.id);
@@ -208,12 +206,10 @@
       await loadUserProfile();
       await loadTeam();
       await saveWorkspaceNow();
-      window.erpApp?.setCloudSyncState(true, session.user.email);
       showMessage("");
       return { locked: false };
     } catch (syncError) {
       console.error("Could not initialize Supabase workspace data.", syncError);
-      window.erpApp?.setCloudSyncState(false, session.user.email);
       throw syncError;
     }
   }
@@ -226,19 +222,45 @@
       window.clearTimeout(syncTimer);
       syncTimer = null;
       pendingSyncs.clear();
-      window.erpApp?.setCloudSyncState(false, "");
-      if (localStorage.getItem("erp-authenticated-user")) window.location.replace("login.html");
+      if (!signOutButton?.disabled && localStorage.getItem("erp-authenticated-user")) {
+        window.location.replace("login.html");
+      }
     }
   });
 
-  document.querySelector("#account-sign-out")?.addEventListener("click", async () => {
+  document.querySelector("#account-reset-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector("#account-reset-submit");
+    const email = document.querySelector("#account-reset-email").value.trim();
+    const status = document.querySelector("#account-reset-status");
+    submit.disabled = true;
+    showMessage("", false, status);
+    try {
+      const redirectTo = new URL("login.html?reset=1", window.location.href).href;
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      showMessage("If that email belongs to an account, a password reset link will arrive shortly.", false, status);
+    } catch (error) {
+      console.error("Could not send the password reset email.", error);
+      showMessage(error.message || "Could not request a reset email. Try again.", true, status);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  signOutButton?.addEventListener("click", async () => {
+    const status = document.querySelector("#account-sign-out-status");
+    signOutButton.disabled = true;
+    showMessage("", false, status);
     try {
       const { error } = await client.auth.signOut();
       if (error) throw error;
-      window.location.href = "login.html";
+      window.location.replace("login.html");
     } catch (error) {
       console.error("Could not sign out.", error);
-      showMessage(error.message || "Could not sign out. Try again.", true);
+      showMessage(error.message || "Could not sign out. Try again.", true, status);
+      signOutButton.disabled = false;
     }
   });
 

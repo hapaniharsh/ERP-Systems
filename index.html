@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#f5f4f0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ERP Systems">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.sheetjs.com https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://wkrlvfmourhpyjdsfidi.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>M Tanish — Textile inventory &amp; billing</title>
+  <title>M Tanish</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/app-icon-192.png">
@@ -31,6 +31,29 @@
     </a>
   </header>
 
+  <nav class="main-nav" aria-label="Main navigation">
+    <a class="nav-link active" href="#overview" aria-current="location">
+      <svg class="main-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      Home
+    </a>
+    <a class="nav-link" href="#inventory">
+      <svg class="main-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+      Fabric Inventory
+    </a>
+    <a class="nav-link" href="#billing">
+      <svg class="main-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3zM8 8h8m-8 4h8m-8 4h4"/></svg>
+      Bills
+    </a>
+    <a class="nav-link" href="#staff">
+      <svg class="main-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m1-14.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/></svg>
+      Staff Management
+    </a>
+    <a class="nav-link" href="#profile">
+      <svg class="main-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6 18a6 6 0 0 1 12 0"/></svg>
+      Profile
+    </a>
+  </nav>
+
   <nav class="bottom-nav" aria-label="Main navigation">
     <a class="nav-link active" href="#overview" aria-label="Home">
       <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="bottom-nav-label">Home</span>
@@ -40,9 +63,6 @@
     </a>
     <a class="nav-link" href="#billing" aria-label="Billing">
       <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21zM8 8h8M8 12h8M8 16h4"/></svg><span class="bottom-nav-label">Billing</span>
-    </a>
-    <a class="nav-link" href="#staff" aria-label="Staff">
-      <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zM16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20h-4"/></svg><span class="bottom-nav-label">Staff</span>
     </a>
     <a class="nav-link" href="#profile" aria-label="Profile">
       <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span class="bottom-nav-label">Profile</span>
@@ -98,7 +118,7 @@
           <p class="section-subtitle">Keep product details and available quantities up to date.</p>
         </div>
         <div class="heading-actions">
-          <label class="button button-light upload-button" for="excel-file"><span aria-hidden="true">↑</span> Import Excel</label>
+          <button class="button button-light upload-button" id="import-button" type="button"><span aria-hidden="true">↑</span> Import Excel</button>
           <input id="excel-file" type="file" accept=".xlsx,.xls,.csv" hidden>
           <button class="button button-light" id="export-button" type="button"><span aria-hidden="true">↓</span> Export</button>
           <button class="button button-accent" id="add-product-button" type="button"><span aria-hidden="true">＋</span> Add product</button>
@@ -241,14 +261,6 @@
         <a class="profile-back-link" href="#overview" aria-label="Back to workspace">←</a>
         <h1>Account</h1>
       </header>
-      <a class="profile-identity" href="#personal-profile">
-        <span class="profile-identity-avatar" id="profile-identity-avatar" aria-hidden="true">Y</span>
-        <span class="profile-identity-copy">
-          <strong id="profile-identity-name">Your profile</strong>
-          <small>Personal and business details</small>
-        </span>
-        <span class="profile-identity-arrow" aria-hidden="true">›</span>
-      </a>
       <div class="profile-main-column">
         <section class="content-card profile-card" aria-labelledby="business-details-heading">
           <div class="section-heading profile-section-heading">
@@ -259,38 +271,39 @@
           </div>
           <form id="profile-form">
             <div class="profile-form-grid">
-              <label class="field"><span>Business name</span><input id="profile-business-name" type="text" required maxlength="100" placeholder="Your textile company"></label>
-              <label class="field"><span>Contact person <span class="muted">(optional)</span></span><input id="profile-contact-name" type="text" maxlength="80" placeholder="Your name"></label>
-              <label class="field"><span>Email <span class="muted">(optional)</span></span><input id="profile-email" type="email" maxlength="120" placeholder="hello@example.com"></label>
-              <label class="field"><span>Phone <span class="muted">(optional)</span></span><input id="profile-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
-              <label class="field profile-address"><span>Business address <span class="muted">(optional)</span></span><textarea id="profile-address" rows="2" maxlength="240" placeholder="Street, city, postal code"></textarea></label>
+              <label class="field"><span>Business Name</span><input id="profile-business-name" type="text" required maxlength="100" placeholder="Your textile company"></label>
+              <label class="field"><span>Business Owner Name</span><input id="profile-contact-name" type="text" maxlength="80" placeholder="Your name"></label>
+              <label class="field"><span>Business Email</span><input id="profile-email" type="email" maxlength="120" placeholder="hello@example.com"></label>
+              <label class="field"><span>Business Contact Number</span><input id="profile-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
+              <label class="field"><span>GST No. (GSTIN)</span><input id="profile-gstin" type="text" maxlength="15" placeholder="e.g. 22AAAAA0000A1Z5"></label>
+              <label class="field profile-address"><span>Business Address</span><textarea id="profile-address" rows="2" maxlength="240" placeholder="Street, city, postal code"></textarea></label>
             </div>
             <div class="profile-actions"><span class="profile-save-note">Saved on this device</span><button class="button button-accent" type="submit">Save profile</button></div>
           </form>
-          <section class="appearance-settings" aria-labelledby="appearance-heading">
-            <div>
-              <p class="eyebrow">PERSONALIZE YOUR WORKSPACE</p>
-              <h3 id="appearance-heading">Display theme</h3>
-              <p class="section-subtitle">Choose the look that feels best for your daily work.</p>
-            </div>
-            <div class="theme-options" role="radiogroup" aria-label="Display theme">
-              <label class="theme-option">
-                <input type="radio" name="appearance-theme" value="default" checked>
-                <span class="theme-swatch theme-swatch-default" aria-hidden="true"></span>
-                <span class="theme-option-copy"><strong>Default</strong><small>Warm &amp; sage</small></span>
-              </label>
-              <label class="theme-option">
-                <input type="radio" name="appearance-theme" value="white">
-                <span class="theme-swatch theme-swatch-white" aria-hidden="true"></span>
-                <span class="theme-option-copy"><strong>White</strong><small>Bright &amp; clean</small></span>
-              </label>
-              <label class="theme-option">
-                <input type="radio" name="appearance-theme" value="black">
-                <span class="theme-swatch theme-swatch-black" aria-hidden="true"></span>
-                <span class="theme-option-copy"><strong>Black</strong><small>Dark &amp; focused</small></span>
-              </label>
-            </div>
-          </section>
+        </section>
+        <section class="content-card appearance-settings" aria-labelledby="appearance-heading">
+          <div>
+            <p class="eyebrow">PERSONALIZE YOUR WORKSPACE</p>
+            <h3 id="appearance-heading">Display theme</h3>
+            <p class="section-subtitle">Choose the look that feels best for your daily work.</p>
+          </div>
+          <div class="theme-options" role="radiogroup" aria-label="Display theme">
+            <label class="theme-option">
+              <input type="radio" name="appearance-theme" value="default" checked>
+              <span class="theme-swatch theme-swatch-default" aria-hidden="true"></span>
+              <span class="theme-option-copy"><strong>Default</strong><small>Warm &amp; sage</small></span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="appearance-theme" value="white">
+              <span class="theme-swatch theme-swatch-white" aria-hidden="true"></span>
+              <span class="theme-option-copy"><strong>White</strong><small>Bright &amp; clean</small></span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="appearance-theme" value="black">
+              <span class="theme-swatch theme-swatch-black" aria-hidden="true"></span>
+              <span class="theme-option-copy"><strong>Black</strong><small>Dark &amp; focused</small></span>
+            </label>
+          </div>
         </section>
       </div>
       <div class="profile-sidebar">
@@ -302,47 +315,31 @@
             </div>
           </div>
           <form id="user-profile-form">
-            <div class="user-photo-row">
-              <span class="user-photo-preview" id="user-photo-preview" aria-hidden="true">Y</span>
-              <div class="user-photo-actions">
-                <label class="button button-light photo-upload-button" for="user-photo">Upload photo</label>
-                <input id="user-photo" type="file" accept="image/*" hidden>
-                <button class="text-button remove-user-photo" id="remove-user-photo" type="button" hidden>Remove photo</button>
-                <small>JPG, PNG or WebP · optional</small>
-              </div>
-            </div>
             <div class="user-profile-grid">
-              <label class="field"><span>Your name</span><input id="user-name" type="text" required maxlength="80" placeholder="Your name"></label>
-              <label class="field"><span>Role <span class="muted">(optional)</span></span><input id="user-role" type="text" maxlength="60" placeholder="e.g. Owner"></label>
-              <label class="field"><span>Email <span class="muted">(optional)</span></span><input id="user-email" type="email" maxlength="120" placeholder="you@example.com"></label>
-              <label class="field"><span>Phone <span class="muted">(optional)</span></span><input id="user-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
+              <label class="field"><span>Your Name</span><input id="user-name" type="text" required maxlength="80" placeholder="Your name"></label>
+              <label class="field"><span>Email</span><input id="user-email" type="email" maxlength="120" placeholder="you@example.com"></label>
+              <label class="field"><span>Contact Number</span><input id="user-phone" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="30" placeholder="9876543210"></label>
             </div>
-            <section class="user-emergency-section" aria-labelledby="emergency-contact-heading">
-              <h3 id="emergency-contact-heading">Emergency contact</h3>
-              <div class="user-emergency-grid">
-                <label class="field"><span>Contact name</span><input id="user-emergency-name" type="text" maxlength="80" placeholder="Contact person"></label>
-                <label class="field"><span>Contact phone</span><input id="user-emergency-phone" type="tel" maxlength="30" placeholder="+91 98765 43210"></label>
-              </div>
-            </section>
-            <div class="profile-actions"><span class="profile-save-note">Saved on this device</span><button class="button button-accent" type="submit">Save personal profile</button></div>
+            <div class="profile-actions"><button class="button button-accent" type="submit">Save personal profile</button></div>
           </form>
         </section>
-        <section class="content-card account-access-card" aria-labelledby="account-access-heading">
+        <section class="content-card account-access-card" aria-labelledby="account-recovery-heading">
           <div>
-            <p class="eyebrow">SECURITY</p>
-            <h2 id="account-access-heading">Account access</h2>
-            <p class="section-subtitle">Sign in to sync this workspace and securely share it with invited team members.</p>
+            <p class="eyebrow">ACCOUNT RECOVERY</p>
+            <h2 id="account-recovery-heading">Forgot password</h2>
+            <p class="section-subtitle">Enter your registered email to receive a password reset link.</p>
           </div>
-          <div class="account-access-status" role="status">
-            <span aria-hidden="true"></span>
-            <div><strong id="auth-state-label">Not signed in</strong><small id="auth-state-email">Sign in to sync your business data.</small></div>
+          <form id="account-reset-form" class="account-reset-form">
+            <label class="field" for="account-reset-email"><span>Email</span><input id="account-reset-email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com" required></label>
+            <button class="button button-accent" id="account-reset-submit" type="submit">Send reset link</button>
+          </form>
+          <p class="auth-status-message" id="account-reset-status" role="status" hidden></p>
+        </section>
+        <section class="content-card workspace-settings-card" id="workspace-settings-card" aria-labelledby="workspace-access-heading" hidden>
+          <div>
+            <p class="eyebrow">WORKSPACE</p>
+            <h2 id="workspace-access-heading">Workspace access</h2>
           </div>
-          <p class="account-security-note" id="account-security-note">Business records on this device are not connected to your account until you sign in.</p>
-          <div class="account-access-actions">
-            <a class="button button-light" id="account-sign-in" href="login.html">Sign in</a>
-            <button class="button button-light" id="account-sign-out" type="button" hidden>Log out</button>
-          </div>
-          <a class="account-reset-link" href="forgot-password.html">Forgot password?</a>
           <form id="password-update-form" class="password-update-form" hidden>
             <h3>Update password</h3>
             <label class="field"><span>New password</span><input id="new-password" type="password" autocomplete="new-password" minlength="10" required></label>
@@ -365,8 +362,12 @@
           <p class="section-subtitle">Your current cash balance.</p>
           <div class="cash-balance-value" id="stat-cash">₹0.00</div>
           <p class="cash-balance-note"><span class="foot-dot green-dot"></span> Manual balance · update anytime</p>
-          <button class="button button-light" id="edit-cash-button" type="button">✎ Edit balance</button>
+          <button class="button button-accent" id="edit-cash-button" type="button">✎ Edit balance</button>
         </aside>
+      </div>
+      <div class="profile-logout-actions" id="profile-logout-actions">
+        <p class="auth-status-message" id="account-sign-out-status" role="status" hidden></p>
+        <button class="button button-light" id="account-sign-out" type="button">Log out</button>
       </div>
     </div>
 
