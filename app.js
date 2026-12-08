@@ -384,8 +384,15 @@ function renderStaff() {
       <td><input class="staff-payroll-input staff-daily-rate" type="number" min="0" step="0.01" value="${payroll.dailyRate.toFixed(2)}" aria-label="Daily rate for ${escapeHtml(member.name)}"></td>
       <td><input class="staff-payroll-input staff-payroll-days" type="number" min="0" max="${period.daysInMonth}" step="1" value="${payroll.payableDays}" aria-label="Attendance days for ${escapeHtml(member.name)} in ${escapeHtml(period.label)}"></td>
       <td class="staff-pay-due"><input class="staff-payroll-input staff-payroll-amount" type="number" min="0" step="0.01" value="${payroll.amountDue.toFixed(2)}" aria-label="Amount due for ${escapeHtml(member.name)}"></td>
-      <td class="payment-cell"><button type="button" class="staff-payment-action${isPaid ? " is-paid" : isPartPaid ? " is-part-paid" : ""}" data-staff-payment${payroll.amountDue === 0 ? " disabled" : ""} aria-label="${escapeHtml(paymentButtonLabel)} for ${escapeHtml(member.name)} in ${escapeHtml(period.label)}">${paymentButtonLabel}</button></td>
-      <td class="row-actions action-cell"><button type="button" class="icon-button edit-staff" title="Edit staff member" aria-label="Edit ${escapeHtml(member.name)}">✎</button><button type="button" class="icon-button delete-staff" title="Delete staff member" aria-label="Delete ${escapeHtml(member.name)}">×</button></td>
+      <td>
+        <div class="staff-action-grid">
+          <button type="button" class="staff-payment-action${isPaid ? " is-paid" : isPartPaid ? " is-part-paid" : ""}" data-staff-payment${payroll.amountDue === 0 ? " disabled" : ""} aria-label="${escapeHtml(paymentButtonLabel)} for ${escapeHtml(member.name)} in ${escapeHtml(period.label)}">${paymentButtonLabel}</button>
+          <div class="staff-action-icons">
+            <button type="button" class="icon-button edit-staff" title="Edit staff member" aria-label="Edit ${escapeHtml(member.name)}">✎</button>
+            <button type="button" class="icon-button delete-staff" title="Delete staff member" aria-label="Delete ${escapeHtml(member.name)}">×</button>
+          </div>
+        </div>
+      </td>
     </tr>`;
   }).join("");
   elements.staffTable.hidden = staff.length === 0;
@@ -1084,10 +1091,14 @@ function setActiveNavigation(href, links = navigationLinks) {
 
 function updateActiveNavigationFromScroll() {
   if (document.body.classList.contains("profile-view")) return;
+  const scrollRoot = document.scrollingElement;
+  const isAtBottom = window.scrollY > 0 && scrollRoot.scrollHeight - scrollRoot.clientHeight - window.scrollY <= 1;
   navigationGroups.forEach(links => {
+    // The final section on mobile can stop below the activation line at the scroll limit.
+    const useLastSection = isAtBottom && links[0]?.closest(".bottom-nav")?.offsetWidth > 0;
     const activeSection = links
       .map(link => document.getElementById(link.hash.slice(1)))
-      .filter(section => section && section.id !== "profile" && section.getBoundingClientRect().top <= 120)
+      .filter(section => section && section.id !== "profile" && (useLastSection || section.getBoundingClientRect().top <= 120))
       .pop();
     setActiveNavigation(activeSection ? `#${activeSection.id}` : "#overview", links);
   });

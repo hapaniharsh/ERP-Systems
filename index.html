@@ -58,11 +58,14 @@
     <a class="nav-link active" href="#overview" aria-label="Home">
       <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="bottom-nav-label">Home</span>
     </a>
-    <a class="nav-link" href="#inventory" aria-label="Inventory">
-      <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 5V3h8v2M4 10h16M9 10v10"/></svg><span class="bottom-nav-label">Inventory</span>
+    <a class="nav-link" href="#inventory" aria-label="Fabric Inventory">
+      <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 5V3h8v2M4 10h16M9 10v10"/></svg><span class="bottom-nav-label">Fabric Inventory</span>
     </a>
-    <a class="nav-link" href="#billing" aria-label="Billing">
-      <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21zM8 8h8M8 12h8M8 16h4"/></svg><span class="bottom-nav-label">Billing</span>
+    <a class="nav-link" href="#billing" aria-label="Bills">
+      <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21zM8 8h8M8 12h8M8 16h4"/></svg><span class="bottom-nav-label">Bills</span>
+    </a>
+    <a class="nav-link" href="#staff" aria-label="Staff Management">
+      <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m1-14.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/></svg><span class="bottom-nav-label">Staff Management</span>
     </a>
     <a class="nav-link" href="#profile" aria-label="Profile">
       <svg class="bottom-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg><span class="bottom-nav-label">Profile</span>
@@ -182,31 +185,33 @@
 
         <aside class="invoice-preview" aria-label="Invoice preview">
           <div class="preview-topline"><span>LIVE PREVIEW</span></div>
-          <div class="print-area" id="print-area">
-            <div class="preview-brand">
-              <span class="brand-mark small-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-              <span id="preview-business-name">Your textile company</span>
+          <div class="preview-body">
+            <div class="print-area" id="print-area">
+              <div class="preview-brand">
+                <span class="brand-mark small-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span id="preview-business-name">Your textile company</span>
+              </div>
+              <p class="preview-company-contact" id="preview-company-contact"></p>
+              <div class="preview-invoice-title">
+                <div><p class="eyebrow">INVOICE</p><h3 id="preview-invoice-number">INV-0001</h3></div>
+                <span class="invoice-tag">ORIGINAL</span>
+              </div>
+              <div class="preview-details">
+                <div><span class="preview-label">BILL TO</span><strong id="preview-customer">Customer name</strong></div>
+                <div class="date-detail"><span class="preview-label">DATE</span><strong id="preview-date"></strong></div>
+              </div>
+              <div class="preview-table">
+                <div class="preview-table-head"><span>DESCRIPTION</span><span>QTY</span><span>RATE</span><span>AMOUNT</span></div>
+                <div id="preview-lines"></div>
+              </div>
+              <div class="preview-summary">
+                <div><span>Subtotal</span><span id="preview-subtotal">₹0.00</span></div>
+                <div><span>Tax (<span id="preview-tax-rate">0</span>%)</span><span id="preview-tax">₹0.00</span></div>
+                <div class="preview-total"><strong>Total due</strong><strong id="preview-total">₹0.00</strong></div>
+              </div>
+              <p class="preview-notes" id="preview-notes"></p>
+              <div class="preview-thanks">Thank you for your business.</div>
             </div>
-            <p class="preview-company-contact" id="preview-company-contact"></p>
-            <div class="preview-invoice-title">
-              <div><p class="eyebrow">INVOICE</p><h3 id="preview-invoice-number">INV-0001</h3></div>
-              <span class="invoice-tag">ORIGINAL</span>
-            </div>
-            <div class="preview-details">
-              <div><span class="preview-label">BILL TO</span><strong id="preview-customer">Customer name</strong></div>
-              <div class="date-detail"><span class="preview-label">DATE</span><strong id="preview-date"></strong></div>
-            </div>
-            <div class="preview-table">
-              <div class="preview-table-head"><span>DESCRIPTION</span><span>QTY</span><span>RATE</span><span>AMOUNT</span></div>
-              <div id="preview-lines"></div>
-            </div>
-            <div class="preview-summary">
-              <div><span>Subtotal</span><span id="preview-subtotal">₹0.00</span></div>
-              <div><span>Tax (<span id="preview-tax-rate">0</span>%)</span><span id="preview-tax">₹0.00</span></div>
-              <div class="preview-total"><strong>Total due</strong><strong id="preview-total">₹0.00</strong></div>
-            </div>
-            <p class="preview-notes" id="preview-notes"></p>
-            <div class="preview-thanks">Thank you for your business.</div>
           </div>
         </aside>
       </div>
@@ -244,7 +249,11 @@
       <div class="table-wrap">
         <table class="staff-table" id="staff-table">
           <thead>
-            <tr><th>STAFF MEMBER</th><th>ROLE</th><th>PHONE</th><th>EMAIL</th><th>DAILY RATE</th><th>ATTEND DAYS</th><th>AMOUNT DUE</th><th class="payment-heading">PAYMENT</th><th class="actions-heading">ACTIONS</th></tr>
+            <tr><th>STAFF MEMBER</th><th>ROLE</th><th>PHONE</th><th>EMAIL</th><th>DAILY RATE</th><th>ATTEND DAYS</th><th>AMOUNT DUE</th>
+              <th scope="col">
+                <div class="staff-action-grid"><span>PAYMENT</span><span>ACTIONS</span></div>
+              </th>
+            </tr>
           </thead>
           <tbody id="staff-rows"></tbody>
         </table>
